@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,12 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.0 =
+* Nieuwe adviesregel (ladderregel): een groter speelrecht wordt pas geadviseerd zodra de benodigde credits, tegen de prijs per credit van het huidige speelrecht, meer kosten dan het volgende speelrecht. Voorbeeld: 60 credits kost € 1.070, dus € 17,83 per credit; 120 credits (€ 1.495) wordt rendabel vanaf 1.495 / 17,83 = 83,8 credits. Op een baan met 0,9 credit per ronde (bijv. Almkreek) is dat vanaf 94 rondes.
+* Omslagpunten HGC-speelrecht in credits: 20 → 60 vanaf 42,8; 60 → 120 vanaf 83,8; 120 → 200 vanaf 144,1. Shortgolf: 20 → 60 vanaf 45,7; 60 → 120 vanaf 73,4. Lokale speelrechten op dezelfde manier in rondes.
+* De routes "kleiner speelrecht + rest op greenfee" en "hetzelfde speelrecht opnieuw kopen" vervallen, en daarmee de dubbele adviezenkaart. Dekt het speelrecht niet alle rondes, dan staat de standaardtekst eronder en het grotere speelrecht als alternatief.
+* Handicapregistratie en LoyalTee worden vergeleken met de prijs van het speelrecht volgens de ladderregel (credits boven het pakket tellen mee tegen de prijs per credit van dat pakket).
 
 = 2.8.0 =
 * Nieuw: advies per mail. Onder het advies vult de bezoeker zijn e-mailadres in (en eventueel een voornaam). Met een apart vinkje, standaard uit, kiest hij ook voor opvolgmails. De aanvraag gaat naar HGC Connect (Marketing › Keuzehulp); Connect bepaalt wanneer welke mail gaat en verstuurt via Laposta. WordPress verstuurt zelf geen mail.

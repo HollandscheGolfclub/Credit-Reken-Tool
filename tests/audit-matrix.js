@@ -7,6 +7,21 @@
     return plans.find((plan) => plan.coversRounds) || null;
   }
 
+  // Onafhankelijke herhaling van de ladderregel: loop de pakketten op volgorde
+  // en stap over zodra nodig x prijs-per-credit >= prijs van het volgende.
+  function expectedLadder(packages, required) {
+    const list = packages.map((item) => ({ credits: Number(item.credits), price: Number(item.price) }))
+      .filter((item) => item.credits > 0 && Number.isFinite(item.price))
+      .sort((a, b) => a.credits - b.credits);
+    let current = list[0];
+    for (const next of list.slice(1)) {
+      if (required * (current.price / current.credits) + 1e-8 >= next.price) current = next;
+      else break;
+    }
+    const extra = required > current.credits + 1e-8 ? (required - current.credits) * current.price / current.credits : 0;
+    return { credits: current.credits, extra };
+  }
+
   function expectedAlternative(best) {
     const packages = Array.isArray(best.availablePackages) ? best.availablePackages : [];
     const credits = Number(best.credits);
@@ -288,13 +303,17 @@
                       if (covers) {
                         report("herhaalroute-terwijl-alles-gedekt-is", { ...context, group: plan.group });
                       }
-                    } else if (!covers && !(Number(plan.greenFeeExtraRoundsNoReg || 0) > 0)) {
-                      // Zonder die route hoort dit het grootste speelrecht te zijn.
-                      // Valt het tekort binnen de gratis rondes van de
-                      // handicapregistratie, dan is het wel een greenfee-route.
-                      const largest = Math.max(...(Array.isArray(plan.availablePackages) ? plan.availablePackages : []).map((item) => Number(item.credits)));
-                      if (Number(plan.credits) !== largest) {
-                        report("advies-dekt-niet-en-is-niet-het-grootste", { ...context, group: plan.group, credits: plan.credits, largest, nodig: plan.requiredCredits });
+                    }
+                    // Ladderregel: het volgende speelrecht pas zodra de benodigde
+                    // credits tegen de prijs per credit van het huidige pakket
+                    // meer kosten dan dat volgende speelrecht.
+                    if (Array.isArray(plan.availablePackages) && plan.availablePackages.length) {
+                      const ladder = expectedLadder(plan.availablePackages, Number(plan.requiredCredits));
+                      if (Number(plan.credits) !== ladder.credits) {
+                        report("ladderregel-verkeerd-pakket", { ...context, group: plan.group, credits: plan.credits, verwacht: ladder.credits, nodig: plan.requiredCredits });
+                      }
+                      if (Math.abs(Number(plan.ladderExtraTotal || 0) - ladder.extra) > 0.001) {
+                        report("ladderregel-meerprijs-klopt-niet", { ...context, group: plan.group, actual: plan.ladderExtraTotal, verwacht: ladder.extra });
                       }
                     }
                   }
@@ -321,7 +340,7 @@
                     if (Math.abs(Number(plan.reducedGreenFeeTotal) - greenFeeRounds * fee) > 0.001) {
                       report("greenfeetotaal-telt-niet-op", { ...context, group: plan.group, totaal: plan.reducedGreenFeeTotal });
                     }
-                    const greenfeeSom = Number(plan.reducedGreenFeeTotal) + Number(plan.greenFeeExtraTotal || 0);
+                    const greenfeeSom = Number(plan.reducedGreenFeeTotal) + Number(plan.greenFeeExtraTotal || 0) + Number(plan.ladderExtraTotal || 0);
                     if (Math.abs(Number(plan.selectionCost) - Number(plan.annualCost) - greenfeeSom) > 0.001) {
                       report("greenfee-weegt-niet-mee-in-keuze", { ...context, group: plan.group });
                     }
@@ -600,9 +619,9 @@
       }
     }
 
-    // Regressie voor Mandy's voorbeeld: 31 rondes op Westerpark met 20
-    // credits laat zonder handicapregistratie 11 resterende rondes zien en
-    // met handicapregistratie 9, doordat de twee gratis rondes eraf gaan.
+    // Regressie voor Mandy's voorbeeld: 31 rondes op Westerpark. Volgens de
+    // ladderregel (60 credits pas vanaf 43) blijft dat 20 credits, zonder
+    // aparte greenfee-route; de rest staat in de standaardtekst.
     const westerpark = hgcConfig.courses.find((course) => course.id === "westerpark");
     const fallbackSmall = hgcConfig.courses.find((course) => Number.isFinite(course.shortRate));
     const westerparkResult = recommendationFor({
@@ -617,11 +636,8 @@
     if (Number(westerparkResult.best.credits) !== 20) {
       report("westerpark-verkeerd-speelrecht", { ...westerparkContext, credits: westerparkResult.best.credits });
     }
-    if (Number(westerparkResult.best.greenFeeExtraRoundsNoReg) !== 11) {
-      report("westerpark-zonder-registratie-geen-11-rondes", { ...westerparkContext, rounds: westerparkResult.best.greenFeeExtraRoundsNoReg });
-    }
-    if (Number(westerparkResult.best.greenFeeExtraRounds) !== 9) {
-      report("westerpark-met-registratie-geen-9-rondes", { ...westerparkContext, rounds: westerparkResult.best.greenFeeExtraRounds });
+    if (Number(westerparkResult.best.greenFeeExtraRounds || 0) || Number(westerparkResult.best.repeatPurchases || 0) > 1) {
+      report("westerpark-oude-greenfee-of-herhaalroute", westerparkContext);
     }
     // Sinds de opmerkingen van november 2026 noemt de tekst geen aantal
     // resterende rondes meer, maar de algemene standaardtekst in credits.
@@ -691,7 +707,7 @@
           if (Math.abs(Number(shortGolf.reducedGreenFeeTotal) - largeRounds * testFee) > 0.001) {
             report("greenfeetotaal-onjuist", { ...context, totaal: shortGolf.reducedGreenFeeTotal });
           }
-          const extraSom = Number(shortGolf.greenFeeExtraTotal || 0);
+          const extraSom = Number(shortGolf.greenFeeExtraTotal || 0) + Number(shortGolf.ladderExtraTotal || 0);
           if (Math.abs(Number(shortGolf.selectionCost) - Number(shortGolf.annualCost) - largeRounds * testFee - extraSom) > 0.001) {
             report("greenfee-weegt-niet-mee-in-keuze", context);
           }

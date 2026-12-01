@@ -257,103 +257,63 @@ function withUnit(plan, unit, offPeakPackages) {
   return { ...plan, unit, offPeakPackages: offPeakPackages || null, offPeakPrice: offPeak ? offPeak.price : null, offPeakCredits: offPeak ? offPeak.credits : null };
 }
 
+// Ladderregel: een groter speelrecht wordt pas geadviseerd zodra de credits die
+// je nodig hebt, tegen de prijs per credit van het huidige speelrecht, meer
+// kosten dan het volgende speelrecht. Voorbeeld: 60 credits kost € 1.070, dus
+// € 17,83 per credit; 120 credits (€ 1.495) wordt rendabel vanaf
+// 1.495 / 17,83 = 83,8 credits. Op een baan met 0,9 credit per ronde is dat
+// vanaf 94 rondes.
+function ladderIndex(usable, requiredCredits) {
+  let index = 0;
+  while (index < usable.length - 1) {
+    const perCredit = usable[index].price / usable[index].credits;
+    if (requiredCredits * perCredit + 1e-8 < usable[index + 1].price) break;
+    index += 1;
+  }
+  return index;
+}
+
 function packagePlan(packages, requiredCredits, productName, group, unit = "credits") {
-  if (!Array.isArray(packages) || !packages.length || requiredCredits <= 0) return null;
-  const usable = packages
-    .filter((item) => Number(item.credits) > 0 && Number.isFinite(Number(item.price)))
-    .map((item) => ({ ...item, credits: Number(item.credits), price: Number(item.price) }))
-    .sort((a, b) => a.credits - b.credits);
+  if (!Array.isArray(packages) || !packages.length || !(requiredCredits > 0)) return null;
+  const usable = usablePackages(packages);
   if (!usable.length) return null;
 
-  const maximumCredits = Math.ceil(requiredCredits + Math.max(...usable.map((item) => item.credits)));
-  const bestAt = Array(maximumCredits + 1).fill(null);
-  bestAt[0] = { price: 0, count: 0, items: [] };
-  for (let credits = 0; credits <= maximumCredits; credits += 1) {
-    if (!bestAt[credits]) continue;
-    usable.forEach((item) => {
-      const nextCredits = credits + item.credits;
-      if (!Number.isInteger(nextCredits) || nextCredits > maximumCredits) return;
-      const option = {
-        price: bestAt[credits].price + item.price,
-        count: bestAt[credits].count + 1,
-        items: [...bestAt[credits].items, item],
-      };
-      const current = bestAt[nextCredits];
-      if (!current || option.price < current.price || (option.price === current.price && option.count < current.count)) {
-        bestAt[nextCredits] = option;
-      }
-    });
-  }
-
-  const options = bestAt
-    .map((plan, credits) => plan ? { ...plan, credits } : null)
-    .filter((plan) => plan && plan.credits + 1e-8 >= requiredCredits)
-    .sort((a, b) => a.price - b.price || a.credits - b.credits || a.count - b.count);
-  const singleCoveringPackage = usable.find((item) => item.credits + 1e-8 >= requiredCredits) || null;
-  const cheapestRoute = options[0];
-  const largestPackage = usable[usable.length - 1];
-
-  // Het advies is altijd één speelrecht. Dekt geen enkel speelrecht de rondes
-  // in één keer, dan adviseren we het grootste speelrecht en melden we dat er
-  // een nieuw speelrecht bij kan zodra de credits op zijn. Meerdere aankopen
-  // stapelen we nooit in één advies met één prijs.
-  const chosenPackage = singleCoveringPackage || largestPackage;
-  const chosen = { price: chosenPackage.price, count: 1, items: [chosenPackage], credits: chosenPackage.credits };
+  // Het advies is altijd één speelrecht, gekozen met de ladderregel. Dekt het
+  // niet alle rondes, dan melden we dat er een nieuw speelrecht bij kan zodra
+  // de credits op zijn.
+  const chosen = usable[ladderIndex(usable, requiredCredits)];
   const coversRounds = chosen.credits + 1e-8 >= requiredCredits;
   const instruction = coversRounds
     ? `Met ${unitAmount(chosen.credits, unit)} heb je voldoende ruimte voor jouw verwachte rondes.`
     : shortfallText(requiredCredits, unit);
-
-  // Zijn meerdere kleinere speelrechten samen goedkoper, dan tonen we die route
-  // niet; ze bepaalt alleen dat het kleinere speelrecht als tweede advies komt.
-  const cheaperRoute = cheapestRoute && cheapestRoute.count > 1 && cheapestRoute.price + 1e-8 < chosen.price
-    ? {
-        credits: cheapestRoute.credits,
-        price: cheapestRoute.price,
-        count: cheapestRoute.count,
-      }
-    : null;
+  // Voor de vergelijking met andere speelrechten en met LoyalTee tellen de
+  // credits boven het pakket mee tegen de prijs per credit van dit pakket.
+  const ladderExtraTotal = coversRounds ? 0 : (requiredCredits - chosen.credits) * (chosen.price / chosen.credits);
 
   return {
     type: "credits",
     group,
     unit,
-    name: chosen.items[0].name || `${productName} – ${unitAmount(chosen.credits, unit)}`,
+    name: chosen.name || `${productName} – ${unitAmount(chosen.credits, unit)}`,
     productName,
     price: chosen.price,
     credits: chosen.credits,
     requiredCredits,
     coversRounds,
     count: 1,
-    packageItems: chosen.items,
-    cheaperRoute,
+    packageItems: [chosen],
+    cheaperRoute: null,
+    ladderExtraTotal,
     instruction,
   };
 }
 
-// Maakt van een speelrecht dat niet alle rondes dekt een herhaalde aankoop:
-// zodra de credits op zijn koop je hetzelfde speelrecht opnieuw. De
-// vervolgaankopen wegen mee in selectionCost; de getoonde prijs is die van één
-// aankoop, net als bij de andere herhaalroutes.
-function asRepeatPlan(plan, requiredCredits, largeRate, smallRate, totalRounds) {
-  const credits = Number(plan.credits);
-  const price = Number(plan.price);
-  const unit = plan.unit || "credits";
-  const aankopen = Math.max(1, Math.ceil((requiredCredits - 1e-8) / credits));
-  const rounds = Number.isFinite(totalRounds) ? totalRounds : Number(plan.coveredRounds || 0);
-  return {
-    ...plan,
-    group: `${plan.group}-herhaal-${credits}`,
-    coversRounds: false,
-    count: 1,
-    repeatPurchases: aankopen,
-    repeatExtraTotal: (aankopen - 1) * price,
-    coveredRounds: rounds * Math.min(1, credits / requiredCredits),
-    largeBaseCost: largeRate * (aankopen * price / requiredCredits),
-    smallBaseCost: smallRate * (aankopen * price / requiredCredits),
-    detail: `${unitAmount(requiredCredits, unit)} nodig; ${unitAmount(credits, unit)} geadviseerd. Daarmee dek je het eerste deel van je rondes.`,
-    instruction: shortfallText(requiredCredits, unit),
-  };
+// Prijs per ronde: gespreid over de credits die je met dit pakket werkelijk
+// opmaakt. Koop je 120 credits voor 100 rondes, dan deel je door 100; dekt het
+// pakket niet alles, dan deel je door de gekochte credits.
+function perCreditUsed(plan, requiredCredits) {
+  const basis = Math.min(Number(plan.credits), requiredCredits);
+  return basis > 0 ? Number(plan.price) / basis : 0;
 }
 
 // Bepaalt of de bezoeker duidelijk op één baantype speelt of een gemengd beeld
@@ -391,156 +351,20 @@ function candidatePlans(context) {
         { packages: hgcConfig.standardPackages, name: "Hollandsche Golfclub Speelrecht", group: "standard", offPeakPackages: hgcConfig.offPeakPackages },
         ...(canPlayOffPeak ? [{ packages: hgcConfig.offPeakPackages, name: "Hollandsche Golfclub Daluren-speelrecht", group: "offpeak" }] : []),
       ];
-  // greenfeebedrag weegt via selectionCost mee en blijft buiten de prijs.
-  // Jeugd betaalt op elk park het vaste jeugdgreenfeetarief, niet het
-  // gereduceerde tarief voor volwassenen.
-  const largeGreenFee = youth
-    ? Number(hgcConfig.handicapRegistration.youthGreenFee)
-    : Number(largeCourse && largeCourse.greenFee);
-  const largeRate = Number(largeCourse && largeCourse.largeRate);
-  const smallRate = Number(smallCourse && smallCourse.shortRate);
-  // Volwassenen spelen het tekort bij op de grote baan, want alleen daar staat
-  // een tarief vast. Jeugd betaalt overal hetzelfde jeugdtarief en kan het
-  // tekort dus ook op de kleine baan bijspelen.
-  const canPlayOnGreenFee = standardCredits > 0
-    && Number.isFinite(largeGreenFee) && largeGreenFee > 0
-    && (youth || (largeRounds > 0 && Number.isFinite(largeRate) && largeRate > 0));
-  // Aantal rondes op greenfee om een tekort aan credits te overbruggen, of
-  // null als dat niet in de opgegeven rondes past. Eerst de grote baan: daar
-  // scheelt één ronde de meeste credits.
-  const greenFeeRoundsFor = (shortfall) => {
-    if (shortfall <= 1e-8) return 0;
-    const fromLarge = largeRate > 0 ? Math.min(largeRounds, Math.ceil(shortfall / largeRate - 1e-8)) : 0;
-    const rest = shortfall - fromLarge * (largeRate > 0 ? largeRate : 0);
-    if (rest <= 1e-8) return fromLarge;
-    if (!youth || !(smallRate > 0)) return null;
-    const fromSmall = Math.ceil(rest / smallRate - 1e-8);
-    return fromSmall <= smallRounds + 1e-8 ? fromLarge + fromSmall : null;
-  };
 
   packageChoices.forEach((choice) => {
     const plan = packagePlan(choice.packages, standardCredits, choice.name, choice.group);
-    if (plan) {
-      // Dekt het grootste pakket niet, dan komt er verderop een eerlijk
-      // geprijsde kandidaat met exact dezelfde credits plus greenfee voor het
-      // tekort (mits dat tekort in de opgegeven grote-baanrondes past). Dit
-      // pakket zonder geprijsd tekort mag daar niet tegen concurreren op
-      // selectionCost, anders wint het puur omdat de rest van de rondes hier
-      // ten onrechte gratis lijkt.
-      const shortfall = standardCredits - plan.credits;
-      const shortfallFairlyPriced = !plan.coversRounds && canPlayOnGreenFee
-        && greenFeeRoundsFor(shortfall) !== null;
-      // Dekt het grootste pakket niet en is het tekort niet via greenfee te
-      // beprijzen, dan telt de rest hier niet mee en zou dit pakket ten onrechte
-      // winnen. Dezelfde credits staan hieronder als herhaalde aankoop, met de
-      // vervolgaankopen wel meegeteld.
-      if (!shortfallFairlyPriced && plan.coversRounds) {
-        plan.availablePackages = choice.packages;
-        plan.coveredRounds = standardCredits > 0 ? totalRounds * Math.min(1, plan.credits / standardCredits) : totalRounds;
-        // De prijs per ronde spreidt over de credits die je met dit pakket
-        // werkelijk opmaakt: de rondes die je speelt. Koop je 120 credits voor
-        // 100 rondes, dan deel je door 100. Dekt het pakket niet alles, dan
-        // deel je door de gekochte credits; de rest gaat apart op greenfee.
-        const priceBasis = Math.min(plan.credits, standardCredits);
-        plan.largeBaseCost = priceBasis > 0 ? largeCourse.largeRate * (plan.price / priceBasis) : 0;
-        plan.smallBaseCost = priceBasis > 0 ? smallCourse.shortRate * (plan.price / priceBasis) : 0;
-        plan.detail = plan.coversRounds
-          ? `${decimal.format(standardCredits)} credits nodig; ${decimal.format(plan.credits)} credits geadviseerd. Dit speelrecht dekt al je opgegeven rondes.`
-          : `${decimal.format(standardCredits)} credits nodig; ${decimal.format(plan.credits)} credits geadviseerd. Dit speelrecht dekt een deel van je opgegeven rondes.`;
-        candidates.push(addRegistration(withUnit(plan, "credits", choice.offPeakPackages), handicapPrice));
-      }
-    }
+    if (!plan) return;
+    plan.availablePackages = choice.packages;
+    plan.coveredRounds = totalRounds * Math.min(1, plan.credits / standardCredits);
+    const perCredit = perCreditUsed(plan, standardCredits);
+    plan.largeBaseCost = largeCourse.largeRate * perCredit;
+    plan.smallBaseCost = smallCourse.shortRate * perCredit;
+    plan.detail = plan.coversRounds
+      ? `${decimal.format(standardCredits)} credits nodig; ${decimal.format(plan.credits)} credits geadviseerd. Dit speelrecht dekt al je opgegeven rondes.`
+      : `${decimal.format(standardCredits)} credits nodig; ${decimal.format(plan.credits)} credits geadviseerd. Dit speelrecht dekt een deel van je opgegeven rondes.`;
+    candidates.push(addRegistration(withUnit(plan, "credits", choice.offPeakPackages), handicapPrice));
   });
-
-  // Een kleiner speelrecht met de resterende rondes op greenfee kan flink
-  // voordeliger zijn dan het speelrecht dat alles dekt. Die route rekenen we
-  // mee als kandidaat, zodat het advies niet duurder uitvalt dan nodig. Het
-  // Hetzelfde speelrecht nog eens kopen zodra de credits op zijn, is soms
-  // goedkoper dan meteen een groter pakket nemen. De getoonde prijs is die van
-  // één aankoop; de vervolgaankopen wegen mee in selectionCost.
-  packageChoices.forEach((choice) => {
-    (choice.packages || []).forEach((item) => {
-      const credits = Number(item.credits);
-      const price = Number(item.price);
-      if (!Number.isFinite(credits) || !Number.isFinite(price) || credits <= 0) return;
-      if (standardCredits <= credits + 1e-8) return;
-      const aankopen = Math.ceil((standardCredits - 1e-8) / credits);
-      if (aankopen < 2) return;
-      const plan = {
-        type: "credits",
-        group: `${choice.group}-herhaal-${credits}`,
-        name: item.name || `${choice.name} – ${decimal.format(credits)} credits`,
-        productName: choice.name,
-        price,
-        credits,
-        requiredCredits: standardCredits,
-        coversRounds: false,
-        count: 1,
-        packageItems: [{ ...item, credits, price }],
-        availablePackages: choice.packages,
-        cheaperRoute: null,
-        repeatPurchases: aankopen,
-        repeatExtraTotal: (aankopen - 1) * price,
-        coveredRounds: totalRounds * Math.min(1, credits / standardCredits),
-        // Alle aankopen samen, gespreid over de credits die je opmaakt: de
-        // laatste aankoop gebruik je meestal maar voor een deel.
-        largeBaseCost: largeCourse.largeRate * (aankopen * price / standardCredits),
-        smallBaseCost: Number(smallCourse.shortRate) * (aankopen * price / standardCredits),
-        detail: `${decimal.format(standardCredits)} credits nodig; ${decimal.format(credits)} credits geadviseerd. Daarmee dek je het eerste deel van je rondes.`,
-        instruction: shortfallText(standardCredits, "credits"),
-      };
-      candidates.push(addRegistration(withUnit(plan, "credits", choice.offPeakPackages), handicapPrice));
-    });
-  });
-
-  if (canPlayOnGreenFee) {
-    packageChoices.forEach((choice) => {
-      (choice.packages || []).forEach((item) => {
-        const credits = Number(item.credits);
-        const price = Number(item.price);
-        if (!Number.isFinite(credits) || !Number.isFinite(price) || credits <= 0) return;
-        const shortfall = standardCredits - credits;
-        if (shortfall <= 1e-8) return;
-        // Het tekort rekenen we af op de grote baan, want alleen daar staat een
-        // tarief vast. Past het tekort niet in de grote rondes, dan kunnen we
-        // deze route niet eerlijk beprijzen en bieden we hem niet aan.
-        const extraRounds = greenFeeRoundsFor(shortfall);
-        if (extraRounds === null) return;
-        // De gratis rondes uit de handicapregistratie worden eerst gebruikt
-        // voor het tekort na de gekochte credits. Zonder registratie blijft
-        // het volledige tekort tegen greenfee staan.
-        const registrationRounds = Math.min(extraRounds, vouchers);
-        const extraRoundsWithRegistration = Math.max(0, extraRounds - registrationRounds);
-        const plan = {
-          type: "credits",
-          group: `${choice.group}-greenfee-${credits}`,
-          name: item.name || `${choice.name} – ${decimal.format(credits)} credits`,
-          productName: choice.name,
-          price,
-          credits,
-          requiredCredits: standardCredits,
-          coversRounds: false,
-          count: 1,
-          packageItems: [{ ...item, credits, price }],
-          availablePackages: choice.packages,
-          cheaperRoute: null,
-          greenFeeExtraRounds: extraRoundsWithRegistration,
-          greenFeeExtraTotal: extraRoundsWithRegistration * largeGreenFee,
-          greenFeeExtraRoundsNoReg: extraRounds,
-          greenFeeExtraTotalNoReg: extraRounds * largeGreenFee,
-          coveredRounds: totalRounds * Math.min(1, credits / standardCredits),
-          // Op basis van de credits: de prijs per ronde spreidt over de credits
-          // die je koopt, niet over de rondes die je daarna nog op greenfee
-          // bijspeelt. Anders lijkt die prijs lager dan hij is.
-          largeBaseCost: (largeRate > 0 ? largeRate : 0) * (price / credits),
-          smallBaseCost: Number(smallCourse.shortRate) * (price / credits),
-          detail: `${decimal.format(standardCredits)} credits nodig; ${decimal.format(credits)} credits geadviseerd. Daarmee dek je het grootste deel van je rondes.`,
-          instruction: shortfallText(standardCredits, "credits"),
-        };
-        candidates.push(addRegistration(withUnit(plan, "credits", choice.offPeakPackages), handicapPrice));
-      });
-    });
-  }
 
   const shortGolfRate = Number(smallCourse.shortGolfRate);
   const profile = playProfile(largeRounds, smallRounds);
@@ -559,13 +383,12 @@ function candidatePlans(context) {
       // Weegt mee in de keuze via selectionCost, maar niet in het getoonde bedrag.
       shortPlan.reducedGreenFeeTotal = greenFeeCost;
       shortPlan.uncoveredLargeRounds = payGreenFee ? 0 : largeRounds;
+      shortPlan.coveredRounds = smallRounds * Math.min(1, shortPlan.credits / shortCredits);
       shortPlan.largeBaseCost = 0;
-      // De prijs per ronde op de kleine baan spreidt over de Shortgolf-credits
-      // die je werkelijk opmaakt, net als bij het gewone speelrecht.
-      shortPlan.smallBaseCost = shortGolfRate * (shortPlan.price / Math.min(shortPlan.credits, shortCredits));
-      // Dekt het grootste Shortgolf-speelrecht de rondes niet, dan noemen we
-      // hoeveel rondes het wél dekt in plaats van te doen alsof alles gedekt is.
-      const coveredSmallRounds = Math.floor(shortPlan.credits / shortGolfRate);
+      shortPlan.smallBaseCost = shortGolfRate * perCreditUsed(shortPlan, shortCredits);
+      // Dekt het Shortgolf-speelrecht de rondes niet, dan noemen we hoeveel
+      // rondes het wél dekt in plaats van te doen alsof alles gedekt is.
+      const coveredSmallRounds = Math.floor(shortPlan.credits / shortGolfRate + 1e-8);
       const shortCoverage = shortPlan.coversRounds
         ? `${decimal.format(shortCredits)} Shortgolf-credits dekken je ${smallRounds} rondes op de kleine baan; ${decimal.format(shortPlan.credits)} credits geadviseerd.`
         : `${decimal.format(shortPlan.credits)} Shortgolf-credits dekken ${coveredSmallRounds} van je ${smallRounds} rondes op de kleine baan.`;
@@ -574,63 +397,7 @@ function candidatePlans(context) {
         : largeRounds > 0
           ? `${shortCoverage} Je ${largeRounds} ronde${largeRounds === 1 ? "" : "s"} op de grote baan ${largeRounds === 1 ? "valt" : "vallen"} buiten dit speelrecht.`
           : shortCoverage;
-      // Naast het speelrecht dat alle kleine rondes dekt, is een kleiner
-      // Shortgolf-speelrecht met de resterende rondes op greenfee vaak
-      // voordeliger. Die route kan alleen mee wanneer voor de kleine baan een
-      // gereduceerd tarief bekend is.
-      const smallFee = Number(smallCourse && smallCourse.shortGreenFee);
-      // Dekt het grootste Shortgolf-pakket niet, dan komt er hieronder een
-      // eerlijk geprijsde kandidaat met dezelfde credits plus greenfee voor
-      // het tekort (mits dat tekort in de kleine-baanrondes past). Dit
-      // pakket zonder geprijsd tekort mag daar dan niet tegen concurreren.
-      const topShortfall = shortCredits - shortPlan.credits;
-      const topShortfallFairlyPriced = !shortPlan.coversRounds && Number.isFinite(smallFee) && smallFee > 0
-        && Math.ceil(topShortfall / shortGolfRate - 1e-8) <= smallRounds + 1e-8;
-      if (!topShortfallFairlyPriced) {
-        // Zonder greenfeetarief voor het tekort tellen we de vervolgaankopen
-        // mee, anders lijkt een niet-dekkend pakket goedkoper dan het is.
-        const plan = shortPlan.coversRounds
-          ? shortPlan
-          : { ...asRepeatPlan(shortPlan, shortCredits, 0, shortGolfRate, smallRounds), detail: shortPlan.detail };
-        candidates.push(addRegistration(withUnit(plan, "credits", null), handicapPrice));
-      }
-      if (Number.isFinite(smallFee) && smallFee > 0) {
-        hgcConfig.shortGolfPackages.forEach((item) => {
-          const credits = Number(item.credits);
-          const price = Number(item.price);
-          const shortfall = shortCredits - credits;
-          if (!Number.isFinite(credits) || !Number.isFinite(price) || shortfall <= 1e-8) return;
-          const extraRounds = Math.ceil(shortfall / shortGolfRate - 1e-8);
-          if (extraRounds > smallRounds + 1e-8) return;
-          const plan = {
-            type: "shortgolf",
-            group: `shortgolf-greenfee-${credits}`,
-            name: item.name || `Hollandsche Golfclub Shortgolf – ${decimal.format(credits)} credits`,
-            productName: "Hollandsche Golfclub Shortgolf-speelrecht",
-            price,
-            credits,
-            requiredCredits: shortCredits,
-            coversRounds: false,
-            count: 1,
-            packageItems: [{ ...item, credits, price }],
-            availablePackages: hgcConfig.shortGolfPackages,
-            cheaperRoute: null,
-            greenFeeExtraRounds: extraRounds,
-            greenFeeExtraTotal: extraRounds * smallFee,
-            reducedGreenFeeRounds: payGreenFee ? largeRounds : 0,
-            reducedGreenFeeTotal: greenFeeCost,
-            uncoveredLargeRounds: payGreenFee ? 0 : largeRounds,
-            coveredRounds: smallRounds * Math.min(1, credits / shortCredits),
-            largeBaseCost: 0,
-            // Op basis van de credits: spreiden over wat je koopt, niet over
-            // de rondes die daarna nog op greenfee gaan.
-            smallBaseCost: shortGolfRate * (price / credits),
-            detail: `${decimal.format(credits)} Shortgolf-credits dekken ${Math.floor(credits / shortGolfRate)} van je ${smallRounds} rondes op de kleine baan.`,
-            instruction: shortfallText(shortCredits, "credits"),
-          };
-          candidates.push(addRegistration(withUnit(plan, "credits", null), handicapPrice));
-        });
-      }
+      candidates.push(addRegistration(withUnit(shortPlan, "credits", null), handicapPrice));
     }
   }
 
@@ -644,24 +411,13 @@ function candidatePlans(context) {
       ...(canPlayOffPeak && local.offPeak?.length ? [{ packages: local.offPeak, name: `${local.name} daluren`, group: `local-${localId}-offpeak` }] : []),
     ];
     localChoices.forEach((choice) => {
-      const packaged = packagePlan(choice.packages, localCredits, choice.name, choice.group, "rondes");
-      if (!packaged) return;
-      if (!packaged.coversRounds) {
-        // Dekt het grootste lokale speelrecht niet, dan tellen de
-        // vervolgaankopen mee in de prijs; anders zou bijvoorbeeld 20 rondes
-        // daluren bij 100 rondes als goedkoopste advies verschijnen.
-        packaged.availablePackages = choice.packages;
-        candidates.push(addRegistration(withUnit(
-          asRepeatPlan(packaged, localCredits, Number(local.largeRoundRate || 0), Number(local.shortRoundRate || 0), totalRounds),
-          "rondes", choice.offPeakPackages), handicapPrice));
-        return;
-      }
-      const plan = packaged;
+      const plan = packagePlan(choice.packages, localCredits, choice.name, choice.group, "rondes");
+      if (!plan) return;
       plan.availablePackages = choice.packages;
-      plan.coveredRounds = localCredits > 0 ? totalRounds * Math.min(1, plan.credits / localCredits) : totalRounds;
-      const localPriceBasis = Math.min(plan.credits, localCredits);
-      plan.largeBaseCost = localPriceBasis > 0 ? Number(local.largeRoundRate || 0) * (plan.price / localPriceBasis) : 0;
-      plan.smallBaseCost = localPriceBasis > 0 ? Number(local.shortRoundRate || 0) * (plan.price / localPriceBasis) : 0;
+      plan.coveredRounds = totalRounds * Math.min(1, plan.credits / localCredits);
+      const perRound = perCreditUsed(plan, localCredits);
+      plan.largeBaseCost = Number(local.largeRoundRate || 0) * perRound;
+      plan.smallBaseCost = Number(local.shortRoundRate || 0) * perRound;
       plan.detail = plan.coversRounds
         ? `${unitAmount(localCredits, "rondes")} nodig; ${unitAmount(plan.credits, "rondes")} geadviseerd. Dit speelrecht dekt al je opgegeven rondes.`
         : shortfallText(localCredits, "rondes");
@@ -798,7 +554,7 @@ function candidatePlans(context) {
       const shared = (Number(plan.registrationPrice || 0) + Number(plan.sharedCost || 0)) / totalRounds;
       return {
         ...plan,
-        selectionCost: Number(plan.annualCost) + Number(plan.reducedGreenFeeTotal || 0) + Number(plan.greenFeeExtraTotal || 0) + Number(plan.repeatExtraTotal || 0),
+        selectionCost: Number(plan.annualCost) + Number(plan.reducedGreenFeeTotal || 0) + Number(plan.greenFeeExtraTotal || 0) + Number(plan.repeatExtraTotal || 0) + Number(plan.ladderExtraTotal || 0),
         largeRoundCost: largeRounds ? Number(plan.largeBaseCost || 0) + shared : null,
         smallRoundCost: smallRounds ? Number(plan.smallBaseCost || 0) + shared : null,
       };
