@@ -94,5 +94,6 @@
         </div>
       </section>
     </form>
+    <p class="hgc-legal">De keuzehulp is bedoeld als ondersteuning bij het maken van je keuze. Aan de uitkomsten kunnen geen rechten worden ontleend. De Hollandsche Golfclub is niet aansprakelijk voor eventuele onjuistheden op de website of de gevolgen van je keuze.</p>
   </section>
 </div>

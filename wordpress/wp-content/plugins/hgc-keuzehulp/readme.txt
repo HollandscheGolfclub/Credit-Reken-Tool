@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.9.0
+Stable tag: 2.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,9 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.1 =
+* Vaste disclaimer onderaan de keuzehulp: de keuzehulp is ondersteuning bij de keuze, aan de uitkomsten kunnen geen rechten worden ontleend en de Hollandsche Golfclub is niet aansprakelijk voor onjuistheden of de gevolgen van de keuze.
 
 = 2.9.0 =
 * Nieuwe adviesregel (ladderregel): een groter speelrecht wordt pas geadviseerd zodra de benodigde credits, tegen de prijs per credit van het huidige speelrecht, meer kosten dan het volgende speelrecht. Voorbeeld: 60 credits kost € 1.070, dus € 17,83 per credit; 120 credits (€ 1.495) wordt rendabel vanaf 1.495 / 17,83 = 83,8 credits. Op een baan met 0,9 credit per ronde (bijv. Almkreek) is dat vanaf 94 rondes.

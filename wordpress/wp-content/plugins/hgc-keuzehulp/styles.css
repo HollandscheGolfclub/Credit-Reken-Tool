@@ -379,6 +379,7 @@
 .hgc-calculator .result-disclaimer { margin: 0; padding-top: 18px; border-top: 1px solid var(--line); color: #76847e; font-size: 11px; line-height: 1.55; }
 .hgc-calculator .result-disclaimer + .result-disclaimer { border-top: 0; padding-top: 8px; }
 .hgc-calculator .result-disclaimer a { color: #5a7d19; }
+.hgc-calculator .hgc-legal { margin: 0; padding: 0 44px 32px; color: #76847e; font-size: 11px; line-height: 1.55; text-align: center; }
 .hgc-calculator .form-actions--result { padding-top: 30px; }
 
 /* Resultaatscherm: smalle kopregel met de opgave en de registratieschakelaar,
@@ -481,6 +482,7 @@
   .hgc-calculator .calculator-topbar h2 { font-size: 21px; }
   .hgc-calculator .calculator-topbar .eyebrow { margin-bottom: 7px; font-size: 10px; }
   .hgc-calculator .form-step { padding: 30px 22px; }
+  .hgc-calculator .hgc-legal { padding: 0 22px 24px; }
   .hgc-calculator .step-heading { margin-bottom: 30px; }
   .hgc-calculator .step-heading h3 { font-size: 21px; }
   .hgc-calculator .field-label-row { align-items: flex-start; }
