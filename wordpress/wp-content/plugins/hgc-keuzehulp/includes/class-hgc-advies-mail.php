@@ -18,6 +18,13 @@ defined('ABSPATH') || exit;
  */
 final class HGC_Advies_Mail
 {
+    /**
+     * Tijdelijk: advies per mail alleen voor beheerders, nog niet voor de
+     * rollen die alleen de keuzehulp beheren (zoals de Vertrouwenspersoon).
+     * Zet op HGC_KEUZEHULP_CAP om het ook voor hen te tonen.
+     */
+    public const BEHEER_CAP = 'manage_options';
+
     private const OPTION = 'hgc_advies_mail_settings';
     private const QUEUE_OPTION = 'hgc_advies_mail_wachtrij';
     private const RETRY_HOOK = 'hgc_advies_mail_opnieuw';
@@ -609,18 +616,21 @@ final class HGC_Advies_Mail
 
     public function save(): void
     {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(self::BEHEER_CAP)) {
             wp_die('Je hebt geen toestemming om deze instellingen te wijzigen.');
         }
         check_admin_referer('hgc_advies_mail_save');
         $raw = isset($_POST['advies_mail']) && is_array($_POST['advies_mail']) ? wp_unslash($_POST['advies_mail']) : array();
         $current = self::settings();
-        $url = esc_url_raw(trim((string) ($raw['connect_url'] ?? '')));
+        // De koppeling met Connect (URL en sleutel) is techniek: alleen een
+        // beheerder ziet en wijzigt die; anderen houden de huidige waarden.
+        $is_admin = hgc_keuzehulp_is_beheerder();
+        $url = $is_admin ? esc_url_raw(trim((string) ($raw['connect_url'] ?? ''))) : $current['connect_url'];
         if ($url !== '' && stripos($url, 'https://') !== 0) {
             $url = '';
         }
         // Een leeg wachtwoordveld laat de bestaande sleutel staan.
-        $key = trim((string) ($raw['sleutel'] ?? ''));
+        $key = $is_admin ? trim((string) ($raw['sleutel'] ?? '')) : '';
         $defaults = self::defaults();
         $text = static fn(string $field) => sanitize_text_field((string) ($raw[$field] ?? '')) ?: $defaults[$field];
         update_option(self::OPTION, array(
@@ -634,7 +644,7 @@ final class HGC_Advies_Mail
             'knop' => $text('knop'),
             'bedankt' => $text('bedankt'),
         ), false);
-        wp_safe_redirect(add_query_arg('advies_mail', 'opgeslagen', admin_url('options-general.php?page=hgc-calculator')) . '#hgc-advies-mail');
+        wp_safe_redirect(hgc_keuzehulp_admin_url(array('advies_mail' => 'opgeslagen'), 'hgc-advies-mail'));
         exit;
     }
 
@@ -645,7 +655,7 @@ final class HGC_Advies_Mail
      */
     public function test(): void
     {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(self::BEHEER_CAP)) {
             wp_die('Je hebt geen toestemming om dit te doen.');
         }
         check_admin_referer('hgc_advies_mail_test');
@@ -666,7 +676,7 @@ final class HGC_Advies_Mail
             'plannen' => array(array('family' => 'standard', 'credits' => 60, 'covers' => true)),
         ), (string) $user->user_email, '127.0.0.1') : new WP_Error('test', 'Geen golfbaan gevonden.');
         $result = is_wp_error($payload) ? 'fout' : self::send($payload);
-        wp_safe_redirect(add_query_arg('advies_mail', 'test-' . $result, admin_url('options-general.php?page=hgc-calculator')) . '#hgc-advies-mail');
+        wp_safe_redirect(hgc_keuzehulp_admin_url(array('advies_mail' => 'test-' . $result), 'hgc-advies-mail'));
         exit;
     }
 
@@ -696,8 +706,10 @@ final class HGC_Advies_Mail
                 <?php wp_nonce_field('hgc_advies_mail_save'); ?>
                 <label class="hgc-admin-check"><input type="checkbox" name="advies_mail[actief]" value="1" <?php checked(!empty($s['actief'])); ?> /> Formulier "advies per mail" tonen onder het advies</label>
                 <div class="hgc-admin-grid hgc-admin-grid--two">
+                    <?php if (hgc_keuzehulp_is_beheerder()) : ?>
                     <label class="hgc-admin-field"><span>Connect-functie (URL)</span><input class="large-text code" type="url" name="advies_mail[connect_url]" value="<?php echo esc_attr($s['connect_url']); ?>" placeholder="https://…/functions/keuzehulpAdvies" /></label>
                     <label class="hgc-admin-field"><span>Sleutel (KEUZEHULP_KEY)</span><input class="large-text code" type="password" autocomplete="off" name="advies_mail[sleutel]" value="" placeholder="<?php echo esc_attr($s['sleutel'] !== '' ? 'Ingesteld; laat leeg om te behouden' : 'Nog niet ingesteld'); ?>" /></label>
+                    <?php endif; ?>
                     <label class="hgc-admin-field"><span>Privacyverklaring</span><input class="large-text" type="url" name="advies_mail[privacy_url]" value="<?php echo esc_attr($s['privacy_url']); ?>" placeholder="Leeg = die van het restaurantformulier" /></label>
                     <label class="hgc-admin-field"><span>Titel</span><input class="large-text" type="text" name="advies_mail[titel]" value="<?php echo esc_attr($s['titel']); ?>" /></label>
                     <label class="hgc-admin-field"><span>Uitleg</span><textarea rows="3" name="advies_mail[intro]"><?php echo esc_textarea($s['intro']); ?></textarea></label>
@@ -705,7 +717,7 @@ final class HGC_Advies_Mail
                     <label class="hgc-admin-field"><span>Knop</span><input class="large-text" type="text" name="advies_mail[knop]" value="<?php echo esc_attr($s['knop']); ?>" /></label>
                     <label class="hgc-admin-field"><span>Melding na versturen</span><input class="large-text" type="text" name="advies_mail[bedankt]" value="<?php echo esc_attr($s['bedankt']); ?>" /></label>
                 </div>
-                <p class="hgc-admin-hint">De sleutel moet gelijk zijn aan het secret <code>KEUZEHULP_KEY</code> in Connect. De tekst bij het vinkje gaat als bewijs van toestemming mee naar Connect; houd hem eerlijk over wat er komt.</p>
+                <p class="hgc-admin-hint"><?php if (hgc_keuzehulp_is_beheerder()) : ?>De sleutel moet gelijk zijn aan het secret <code>KEUZEHULP_KEY</code> in Connect. <?php endif; ?>De tekst bij het vinkje gaat als bewijs van toestemming mee naar Connect; houd hem eerlijk over wat er komt.</p>
                 <div class="hgc-admin-actions">
                     <?php submit_button('Instellingen advies per mail opslaan', 'primary', 'submit', false); ?>
                 </div>

@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.9.1
+Stable tag: 2.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,11 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.2 =
+* De rol Vertrouwenspersoon krijgt een eigen menu-item "Keuzehulp" en kan daar alle keuzehulpinstellingen beheren (tarieven, pakketten, golfbanen, voordelen). Restaurant, pluginupdates en bestandsbeheer blijven alleen voor beheerders.
+* Advies per mail is voorlopig alleen voor beheerders zichtbaar (HGC_Advies_Mail::BEHEER_CAP).
+* Rollen uitbreidbaar via de filter hgc_keuzehulp_beheerrollen.
 
 = 2.9.1 =
 * Vaste disclaimer onderaan de keuzehulp: de keuzehulp is ondersteuning bij de keuze, aan de uitkomsten kunnen geen rechten worden ontleend en de Hollandsche Golfclub is niet aansprakelijk voor onjuistheden of de gevolgen van de keuze.

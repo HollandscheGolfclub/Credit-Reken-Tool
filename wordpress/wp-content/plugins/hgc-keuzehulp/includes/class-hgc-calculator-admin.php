@@ -17,18 +17,32 @@ final class HGC_Calculator_Admin
 
     public function register_page(): void
     {
-        add_options_page(
-            'HGC Interne WebsiteTechniek',
-            'HGC Interne WebsiteTechniek',
-            'manage_options',
+        if (hgc_keuzehulp_is_beheerder()) {
+            add_options_page(
+                'HGC Interne WebsiteTechniek',
+                'HGC Interne WebsiteTechniek',
+                'manage_options',
+                self::PAGE_SLUG,
+                array($this, 'render_page')
+            );
+            return;
+        }
+        // Bijvoorbeeld de Vertrouwenspersoon: alleen de keuzehulp, als eigen
+        // menu-item links in het menu.
+        add_menu_page(
+            'Keuzehulp',
+            'Keuzehulp',
+            HGC_KEUZEHULP_CAP,
             self::PAGE_SLUG,
-            array($this, 'render_page')
+            array($this, 'render_page'),
+            'dashicons-calculator',
+            58
         );
     }
 
     public function enqueue_assets(string $hook): void
     {
-        if ($hook !== 'settings_page_' . self::PAGE_SLUG) {
+        if ($hook !== 'settings_page_' . self::PAGE_SLUG && $hook !== 'toplevel_page_' . self::PAGE_SLUG) {
             return;
         }
 
@@ -57,9 +71,11 @@ final class HGC_Calculator_Admin
 
     public function render_page(): void
     {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(HGC_KEUZEHULP_CAP)) {
             return;
         }
+        // Alleen beheerders zien restaurant, pluginupdates en bestandsbeheer.
+        $is_admin = hgc_keuzehulp_is_beheerder();
 
         $config = hgc_calculator_config();
         $package_groups = array(
@@ -79,8 +95,13 @@ final class HGC_Calculator_Admin
                     height="197"
                 />
                 <div class="hgc-admin-masthead__text">
-                    <h1>Interne WebsiteTechniek</h1>
-                    <p class="hgc-admin-intro">Beheer hier de gegevens die de keuzehulp en het restaurantformulier op de website gebruiken. Wijzigingen zijn direct actief na opslaan.</p>
+                    <?php if ($is_admin) : ?>
+                        <h1>Interne WebsiteTechniek</h1>
+                        <p class="hgc-admin-intro">Beheer hier de gegevens die de keuzehulp en het restaurantformulier op de website gebruiken. Wijzigingen zijn direct actief na opslaan.</p>
+                    <?php else : ?>
+                        <h1>Keuzehulp</h1>
+                        <p class="hgc-admin-intro">Beheer hier de gegevens die de speelrechtkeuzehulp op de website gebruikt. Wijzigingen zijn direct actief na opslaan.</p>
+                    <?php endif; ?>
                 </div>
                 <p class="hgc-admin-masthead__version">Versie <?php echo esc_html(HGC_CALCULATOR_VERSION); ?></p>
             </header>
@@ -89,12 +110,12 @@ final class HGC_Calculator_Admin
             <nav class="hgc-admin-nav" aria-label="Snel naar instellingengroep">
                 <a href="#hgc-general">Algemeen</a>
                 <a href="#hgc-memberships">Tarieven</a>
-                <a href="#hgc-plugin-updates">Updates</a>
+                <?php if ($is_admin) : ?><a href="#hgc-plugin-updates">Updates</a><?php endif; ?>
                 <a href="#hgc-products">Pakketten</a>
                 <a href="#hgc-courses">Golfbanen</a>
                 <a href="#hgc-benefits">Voordelen</a>
-                <a href="#hgc-advies-mail">Advies per mail</a>
-                <a href="#hgc-restaurant">Restaurant</a>
+                <?php if (current_user_can(HGC_Advies_Mail::BEHEER_CAP)) : ?><a href="#hgc-advies-mail">Advies per mail</a><?php endif; ?>
+                <?php if ($is_admin) : ?><a href="#hgc-restaurant">Restaurant</a><?php endif; ?>
             </nav>
 
             <?php if (isset($_GET['updated'])) : ?>
@@ -103,6 +124,7 @@ final class HGC_Calculator_Admin
                 <div class="notice notice-success is-dismissible"><p>De standaardinstellingen zijn hersteld.</p></div>
             <?php endif; ?>
 
+            <?php if ($is_admin) : ?>
             <section class="hgc-admin-panel hgc-update-panel" id="hgc-plugin-updates">
                 <div class="hgc-admin-heading">
                     <div>
@@ -136,6 +158,7 @@ final class HGC_Calculator_Admin
                     <p class="hgc-admin-hint">WordPress blijft daarnaast automatisch controleren. Deze knop forceert alleen een onmiddellijke extra controle.</p>
                 <?php endif; ?>
             </section>
+            <?php endif; ?>
 
             <?php
             $course_count = count($config['courses'] ?? array());
@@ -177,6 +200,7 @@ final class HGC_Calculator_Admin
                         <code>[hgc_calculator]</code>
                     </article>
 
+                    <?php if ($is_admin) : ?>
                     <article class="hgc-home-card hgc-home-card--primary">
                         <span class="hgc-home-card__icon dashicons dashicons-calendar-alt" aria-hidden="true"></span>
                         <h3>Restaurant en evenementen</h3>
@@ -196,6 +220,7 @@ final class HGC_Calculator_Admin
                         <code>[hgc_restaurant_knop]</code>
                         <code>[hgc_event_aanmelden event="wildavond-2026"]</code>
                     </article>
+                    <?php endif; ?>
                 </div>
 
                 <div class="hgc-home-grid hgc-home-grid--secondary">
@@ -213,6 +238,7 @@ final class HGC_Calculator_Admin
                             <small><?php echo esc_html($course_count); ?> parken</small>
                         </span>
                     </a>
+                    <?php if ($is_admin) : ?>
                     <a class="hgc-home-tile" href="<?php echo esc_url(admin_url('tools.php?page=hgc-bestandsbeheer')); ?>">
                         <span class="hgc-home-tile__icon dashicons dashicons-media-default" aria-hidden="true"></span>
                         <span class="hgc-home-tile__text">
@@ -227,6 +253,7 @@ final class HGC_Calculator_Admin
                             <small>Versie <?php echo esc_html(HGC_CALCULATOR_VERSION); ?></small>
                         </span>
                     </a>
+                    <?php endif; ?>
                 </div>
             </section>
 
@@ -351,11 +378,11 @@ final class HGC_Calculator_Admin
                 <button class="button button-link-delete" type="submit">Alle calculatorinstellingen terugzetten naar GitHub-standaardwaarden</button>
             </form>
 
-            <?php if (isset($GLOBALS['hgc_advies_mail'])) : ?>
+            <?php if (isset($GLOBALS['hgc_advies_mail']) && current_user_can(HGC_Advies_Mail::BEHEER_CAP)) : ?>
                 <?php $GLOBALS['hgc_advies_mail']->render_admin_section(); ?>
             <?php endif; ?>
 
-            <?php if (isset($GLOBALS['hgc_restaurant'])) : ?>
+            <?php if ($is_admin && isset($GLOBALS['hgc_restaurant'])) : ?>
                 <?php $GLOBALS['hgc_restaurant']->render_admin_section(); ?>
             <?php endif; ?>
         </div>
@@ -364,25 +391,25 @@ final class HGC_Calculator_Admin
 
     public function save(): void
     {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(HGC_KEUZEHULP_CAP)) {
             wp_die('Je hebt geen toestemming om deze instellingen te wijzigen.');
         }
         check_admin_referer('hgc_calculator_save');
 
         $raw = isset($_POST['config']) && is_array($_POST['config']) ? wp_unslash($_POST['config']) : array();
         update_option(self::OPTION, $this->sanitize_config($raw), false);
-        wp_safe_redirect(add_query_arg('updated', '1', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
+        wp_safe_redirect(hgc_keuzehulp_admin_url(array('updated' => '1')));
         exit;
     }
 
     public function reset(): void
     {
-        if (!current_user_can('manage_options')) {
+        if (!current_user_can(HGC_KEUZEHULP_CAP)) {
             wp_die('Je hebt geen toestemming om deze instellingen te wijzigen.');
         }
         check_admin_referer('hgc_calculator_reset');
         delete_option(self::OPTION);
-        wp_safe_redirect(add_query_arg('reset', '1', admin_url('options-general.php?page=' . self::PAGE_SLUG)));
+        wp_safe_redirect(hgc_keuzehulp_admin_url(array('reset' => '1')));
         exit;
     }
 

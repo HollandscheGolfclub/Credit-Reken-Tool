@@ -3,7 +3,7 @@
  * Plugin Name: HGC - Interne WebsiteTechniek
  * Plugin URI: https://www.hollandschegolfclub.nl/
  * Description: Speelrechtkeuzehulp op basis van credits van de Hollandsche Golfclub, met restaurantreservering via HGC Connect.
- * Version: 2.9.1
+ * Version: 2.9.2
  * Author: Jesse Weevers | Hollandsche Golfclub
  * Author URI: https://www.hollandschegolfclub.nl/
  * Update URI: https://github.com/HollandscheGolfclub/Credit-Reken-Tool
@@ -14,7 +14,7 @@
 
 defined('ABSPATH') || exit;
 
-define('HGC_CALCULATOR_VERSION', '2.9.1');
+define('HGC_CALCULATOR_VERSION', '2.9.2');
 define('HGC_CALCULATOR_FILE', __FILE__);
 define('HGC_CALCULATOR_DIR', plugin_dir_path(__FILE__));
 define('HGC_CALCULATOR_URL', plugin_dir_url(__FILE__));
@@ -137,6 +137,62 @@ function hgc_calculator_config(): array
         $saved['courses'][$index] = array_intersect_key($course, $course_keys);
     }
     return $saved;
+}
+
+/**
+ * Recht om de keuzehulp te beheren (tarieven, pakketten, golfbanen, advies per
+ * mail). Beheerders hebben het altijd; daarnaast krijgen de rollen uit
+ * hgc_keuzehulp_beheerrollen() het, zonder verdere beheerrechten. Restaurant,
+ * pluginupdates en bestandsbeheer blijven alleen voor beheerders.
+ */
+define('HGC_KEUZEHULP_CAP', 'hgc_keuzehulp_beheren');
+
+/**
+ * Rollen (slug of weergavenaam, hoofdletters maken niet uit) die de keuzehulp
+ * mogen beheren.
+ */
+function hgc_keuzehulp_beheerrollen(): array
+{
+    return array_map('strtolower', (array) apply_filters('hgc_keuzehulp_beheerrollen', array('vertrouwenspersoon')));
+}
+
+// Dynamisch toegekend in plaats van opgeslagen in de rol: niets om op te
+// ruimen bij verwijderen, en een hernoemde of opnieuw aangemaakte rol werkt
+// meteen.
+add_filter('user_has_cap', static function (array $allcaps, array $caps, array $args, $user): array {
+    if (!in_array(HGC_KEUZEHULP_CAP, $caps, true) || !empty($allcaps[HGC_KEUZEHULP_CAP])) {
+        return $allcaps;
+    }
+    if (!empty($allcaps['manage_options'])) {
+        $allcaps[HGC_KEUZEHULP_CAP] = true;
+        return $allcaps;
+    }
+    $toegestaan = hgc_keuzehulp_beheerrollen();
+    $namen = function_exists('wp_roles') ? wp_roles()->role_names : array();
+    foreach ((array) ($user->roles ?? array()) as $rol) {
+        $naam = strtolower(trim((string) ($namen[$rol] ?? '')));
+        if (in_array(strtolower($rol), $toegestaan, true) || ($naam !== '' && in_array($naam, $toegestaan, true))) {
+            $allcaps[HGC_KEUZEHULP_CAP] = true;
+            break;
+        }
+    }
+    return $allcaps;
+}, 10, 4);
+
+/**
+ * Beheerders vinden de pagina onder Instellingen; wie alleen de keuzehulp
+ * mag beheren, krijgt een eigen menu-item "Keuzehulp" links in het menu.
+ */
+function hgc_keuzehulp_is_beheerder(): bool
+{
+    return current_user_can('manage_options');
+}
+
+function hgc_keuzehulp_admin_url(array $args = array(), string $anchor = ''): string
+{
+    $base = hgc_keuzehulp_is_beheerder() ? 'options-general.php' : 'admin.php';
+    $url = add_query_arg(array_merge(array('page' => 'hgc-calculator'), $args), admin_url($base));
+    return $url . ($anchor !== '' ? '#' . $anchor : '');
 }
 
 if (is_admin()) {
