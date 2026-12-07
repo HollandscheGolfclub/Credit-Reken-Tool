@@ -723,9 +723,9 @@ function planLink(plan) {
   return hgcConfig.links.webshop;
 }
 
-function costCard(label, value, note, registrationShare) {
+function costCard(label, value, registrationShare) {
   if (value === null) return "";
-  return `<article><p>${label}</p><strong>${switchableAmount(value, value - registrationShare)}</strong><span>${note}</span></article>`;
+  return `<article><p>${label}</p><strong class="round-cost-sentence">Dit komt neer op ${switchableAmount(value, value - registrationShare)} per ronde.</strong></article>`;
 }
 
 // De schakelaar in het advies wisselt uitsluitend de getoonde bedragen. De
@@ -840,12 +840,12 @@ function roundPriceLine(plan, registrationShare) {
     && Number(plan.largeBaseCost || 0) > 0
     && !Number(plan.uncoveredLargeRounds || 0)
     && !Number(plan.reducedGreenFeeRounds || 0);
-  if (toonGroot) delen.push(`Grote baan ${switchableAmount(plan.largeRoundCost, plan.largeRoundCost - share)}`);
+  if (toonGroot) delen.push(`Grote baan: dit komt neer op ${switchableAmount(plan.largeRoundCost, plan.largeRoundCost - share)} per ronde.`);
   if (bedrag(plan.smallRoundCost) && Number(plan.smallBaseCost || 0) > 0) {
-    delen.push(`Kleine baan ${switchableAmount(plan.smallRoundCost, plan.smallRoundCost - share)}`);
+    delen.push(`Kleine baan: dit komt neer op ${switchableAmount(plan.smallRoundCost, plan.smallRoundCost - share)} per ronde.`);
   }
   if (!delen.length) return "";
-  return `<p class="advice-card-rounds">${delen.join(" · ")}<small>prijs per ronde</small></p>`;
+  return `<p class="advice-card-rounds">${delen.join(" ")}</p>`;
 }
 
 // De toelichting hoort dezelfde schakelaar te volgen als de bedragen: zonder
@@ -1033,8 +1033,8 @@ function renderSingleAdvice(result) {
     ` : `
       <div class="choice-costs">
         <article class="choice-costs-total"><p>${totalCostLabel}</p><strong>${planAmount(best)}</strong><span>${totalCostNote}</span></article>
-        ${costCard("Grote baan", showLargeRoundCost ? best.largeRoundCost : null, "prijs per ronde", registrationShare)}
-        ${costCard("Kleine baan", showSmallRoundCost ? best.smallRoundCost : null, "prijs per ronde", registrationShare)}
+        ${costCard("Grote baan", showLargeRoundCost ? best.largeRoundCost : null, registrationShare)}
+        ${costCard("Kleine baan", showSmallRoundCost ? best.smallRoundCost : null, registrationShare)}
       </div>
       ${uncoveredLargeRounds || greenFeeRounds || !best.coversRounds ? `
         <h3 class="result-subheading">Wat je verder betaalt</h3>
