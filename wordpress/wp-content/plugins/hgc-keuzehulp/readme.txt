@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.9.2
+Stable tag: 2.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,9 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.3 =
+* Prijs per ronde staat nu als zin in het advies: "Dit komt neer op € … per ronde." (ook per baan in de vergelijkingskaarten).
 
 = 2.9.2 =
 * De rol Vertrouwenspersoon krijgt een eigen menu-item "Keuzehulp" en kan daar alle keuzehulpinstellingen beheren (tarieven, pakketten, golfbanen, voordelen). Restaurant, pluginupdates en bestandsbeheer blijven alleen voor beheerders.
