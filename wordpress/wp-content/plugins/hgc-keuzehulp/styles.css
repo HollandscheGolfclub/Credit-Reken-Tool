@@ -552,11 +552,12 @@
 .hgc-calculator .advies-mail-status[data-tone="ok"] { color: var(--green-deep); }
 .hgc-calculator .advies-mail-status[data-tone="error"] { color: #b3261e; }
 .hgc-calculator .advies-mail-status[data-tone="busy"] { color: var(--ink-soft); }
-/* Kadence geeft een "brede" blokgroep negatieve marges én 100% breedte. Staat
-   de keuzehulp in zo'n groep, dan schoof alles naar links met rechts een gat.
-   Die groep zetten we recht; op een telefoon mag de keuzehulp de volle breedte
-   van de inhoud gebruiken. */
-.entry-content .alignwide:has(> .hgc-calculator) { margin-left: 0 !important; margin-right: 0 !important; }
+/* Kadence geeft een "brede" blokgroep negatieve marges én 100% breedte, waardoor
+   zo'n groep naar links schoof met rechts een gat. Op de pagina van de keuzehulp
+   zetten we alle brede groepen recht (ook het introblok erboven); op een
+   telefoon krijgen ze minder binnenruimte, zodat koppen niet midden in een woord
+   afbreken. */
+.entry-content:has(> .alignwide > .hgc-calculator) > .alignwide { margin-left: 0 !important; margin-right: 0 !important; }
 @media (max-width: 620px) {
   .hgc-calculator .calculator-topbar-intro { font-size: 14px !important; line-height: 1.55 !important; }
   .hgc-calculator .calculator-topbar { flex-direction: column-reverse; gap: 14px; }
@@ -565,7 +566,10 @@
   .hgc-calculator .result-topbar-switch { width: 100%; flex-wrap: wrap; gap: 8px; white-space: normal; }
   .hgc-calculator .result-toggle { width: 100%; }
   .hgc-calculator .result-toggle-seg { flex: 1 1 0; min-width: 0; padding: 9px 10px; white-space: normal; text-align: center; line-height: 1.3; }
-  .entry-content .alignwide:has(> .hgc-calculator) { padding-left: 0 !important; padding-right: 0 !important; }
+  .entry-content:has(> .alignwide > .hgc-calculator) > .alignwide { padding-left: 0 !important; padding-right: 0 !important; }
+  .entry-content:has(> .alignwide > .hgc-calculator) > .alignwide:not(:has(> .hgc-calculator)) .wp-block-column { padding-left: 24px !important; padding-right: 24px !important; }
+  .entry-content:has(> .alignwide > .hgc-calculator) > .alignwide:not(:has(> .hgc-calculator)) h2 { font-size: clamp(26px, 8vw, 34px) !important; line-height: 1.15 !important; }
+  .entry-content:has(> .alignwide > .hgc-calculator) > .alignwide:not(:has(> .hgc-calculator)) :is(h1, h2, h3) { word-break: normal !important; overflow-wrap: normal !important; }
   .hgc-calculator .calculator-shell, .hgc-calculator .launcher-shell { margin-left: 0; margin-right: 0; }
 }
 

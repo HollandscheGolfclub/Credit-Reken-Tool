@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.9.5
+Stable tag: 2.9.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,9 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.6 =
+* Mobiel: ook het introblok boven de keuzehulp ("Welk speelrecht past bij jouw golfjaar?") staat gecentreerd; alle brede blokgroepen op de keuzehulppagina worden rechtgezet. Op een telefoon minder binnenruimte en een kleinere kop, zodat woorden niet halverwege afbreken.
 
 = 2.9.5 =
 * Mobiel: de keuzehulp staat weer gecentreerd. Het thema (Kadence) gaf de brede blokgroep om de keuzehulp negatieve marges én 100% breedte, waardoor alles naar links schoof met rechts een gat.
