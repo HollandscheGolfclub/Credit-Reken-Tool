@@ -3,7 +3,7 @@ Contributors: hollandschegolfclub
 Tags: golf, calculator, speelrecht, credits
 Requires at least: 6.0
 Requires PHP: 7.4
-Stable tag: 2.9.4
+Stable tag: 2.9.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,10 @@ Een release moet een bestand met exact deze naam bevatten:
 De meegeleverde GitHub Actions-workflow bouwt en publiceert dat bestand automatisch bij een tag zoals `v1.0.1`.
 
 == Changelog ==
+
+= 2.9.5 =
+* Mobiel: de keuzehulp staat weer gecentreerd. Het thema (Kadence) gaf de brede blokgroep om de keuzehulp negatieve marges én 100% breedte, waardoor alles naar links schoof met rechts een gat.
+* Mobiel: de schakelaar "Zonder/Met handicapregistratie" past binnen de kaart; logo en stap staan boven de titel; kleine kaarttekst houdt zijn maat ondanks het thema.
 
 = 2.9.4 =
 * Mobiel: de keuzekaarten (bv. Shortgolf) zijn weer leesbaar. Een thema-afkapping van tekst ("…") liet regels over elkaar heen lopen; die wordt nu binnen de keuzehulp uitgeschakeld. Kaarten zijn op smalle telefoons ook breder.
