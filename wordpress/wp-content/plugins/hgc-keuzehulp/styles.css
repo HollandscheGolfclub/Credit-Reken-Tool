@@ -26,7 +26,7 @@
    hyphens aanzet, veranderde anders de weergave op de live site. */
 .hgc-calculator { line-height: 1.55; }
 .hgc-calculator, .hgc-calculator * { -webkit-hyphens: manual; hyphens: manual; }
-.hgc-calculator h1, .hgc-calculator h2, .hgc-calculator h3, .hgc-calculator h4, .hgc-calculator h5, .hgc-calculator h6 { margin-top: 0; color: var(--ink); font-family: "Montserrat", Arial, sans-serif; text-transform: none; text-shadow: none; text-wrap: balance; }
+.hgc-calculator h1, .hgc-calculator h2, .hgc-calculator h3, .hgc-calculator h4, .hgc-calculator h5, .hgc-calculator h6 { margin-top: 0 !important; color: var(--ink); font-family: "Montserrat", Arial, sans-serif; text-transform: none; text-shadow: none; text-wrap: balance; }
 .hgc-calculator p, .hgc-calculator li, .hgc-calculator small, .hgc-calculator strong, .hgc-calculator label, .hgc-calculator span { color: inherit; }
 /* Sommige thema's kappen tekst af na een paar regels (line-clamp, met "…").
    Samen met onze overflow: visible liep de rest van de tekst dan over de
@@ -97,7 +97,7 @@
 .hgc-calculator .form-step { padding: 44px; animation: stepIn .32s ease both; }
 @keyframes stepIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .hgc-calculator .step-heading { display: flex; gap: 18px; margin-bottom: 40px; align-items: flex-start; }
-.hgc-calculator .step-number { color: var(--orange); font-size: 12px; font-weight: 800; letter-spacing: .1em; padding-top: 8px; }
+.hgc-calculator .step-number { flex: 0 0 auto; white-space: nowrap; color: var(--orange); font-size: 12px; font-weight: 800; letter-spacing: .1em; padding-top: 8px; }
 .hgc-calculator .step-heading h3 { margin-bottom: 5px; font-size: 25px; }
 .hgc-calculator .step-heading p { margin: 0; color: var(--ink-soft); }
 .hgc-calculator .field-group { min-width: 0; margin: 0 0 34px; padding: 0; border: 0; }
@@ -495,6 +495,9 @@
   .hgc-calculator .hgc-legal { padding: 0 22px 24px; }
   .hgc-calculator .step-heading { margin-bottom: 30px; }
   .hgc-calculator .step-heading h3 { font-size: 21px; }
+  .hgc-calculator .step-heading { flex-direction: column; gap: 4px; }
+  .hgc-calculator .step-number { padding-top: 0; }
+  .hgc-calculator .step-heading p { font-size: 14px !important; line-height: 1.55 !important; }
   .hgc-calculator .field-label-row { align-items: flex-start; }
   .hgc-calculator .field-label-row > label { max-width: 180px; }
   .hgc-calculator .choice-grid--two, .hgc-calculator .choice-grid--three { grid-template-columns: 1fr; }
