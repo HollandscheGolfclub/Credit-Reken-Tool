@@ -3,7 +3,7 @@
  * Plugin Name: HGC - Interne WebsiteTechniek
  * Plugin URI: https://www.hollandschegolfclub.nl/
  * Description: Speelrechtkeuzehulp op basis van credits van de Hollandsche Golfclub, met restaurantreservering via HGC Connect.
- * Version: 2.9.3
+ * Version: 2.9.4
  * Author: Jesse Weevers | Hollandsche Golfclub
  * Author URI: https://www.hollandschegolfclub.nl/
  * Update URI: https://github.com/HollandscheGolfclub/Credit-Reken-Tool
@@ -14,7 +14,7 @@
 
 defined('ABSPATH') || exit;
 
-define('HGC_CALCULATOR_VERSION', '2.9.3');
+define('HGC_CALCULATOR_VERSION', '2.9.4');
 define('HGC_CALCULATOR_FILE', __FILE__);
 define('HGC_CALCULATOR_DIR', plugin_dir_path(__FILE__));
 define('HGC_CALCULATOR_URL', plugin_dir_url(__FILE__));
@@ -225,6 +225,8 @@ function hgc_calculator_shortcode(array $atts = array()): string
         return '';
     }
     $rendered_modes[$mode] = true;
+    // De zwevende "Tafel boeken"-knop hoort niet op de pagina van de keuzehulp.
+    $GLOBALS['hgc_calculator_rendered'] = true;
 
     wp_enqueue_style(
         'hgc-calculator-font',

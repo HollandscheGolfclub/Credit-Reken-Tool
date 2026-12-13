@@ -28,6 +28,11 @@
 .hgc-calculator, .hgc-calculator * { -webkit-hyphens: manual; hyphens: manual; }
 .hgc-calculator h1, .hgc-calculator h2, .hgc-calculator h3, .hgc-calculator h4, .hgc-calculator h5, .hgc-calculator h6 { margin-top: 0; color: var(--ink); font-family: "Montserrat", Arial, sans-serif; text-transform: none; text-shadow: none; text-wrap: balance; }
 .hgc-calculator p, .hgc-calculator li, .hgc-calculator small, .hgc-calculator strong, .hgc-calculator label, .hgc-calculator span { color: inherit; }
+/* Sommige thema's kappen tekst af na een paar regels (line-clamp, met "…").
+   Samen met onze overflow: visible liep de rest van de tekst dan over de
+   volgende regels heen; op mobiel was de keuzekaart daardoor onleesbaar. */
+.hgc-calculator p, .hgc-calculator h1, .hgc-calculator h2, .hgc-calculator h3, .hgc-calculator h4, .hgc-calculator h5, .hgc-calculator h6, .hgc-calculator li { -webkit-line-clamp: none !important; line-clamp: none !important; max-height: none !important; text-overflow: clip !important; }
+.hgc-calculator .advice-card > p, .hgc-calculator .advice-card > h4, .hgc-calculator .advice-summary p, .hgc-calculator .advice-alt p, .hgc-calculator .advice-alt h3 { display: block !important; white-space: normal !important; overflow-wrap: break-word; }
 
 /* Gecombineerde start: één rustige entree voor beide rekenroutes. */
 .hgc-calculator--launcher { background: radial-gradient(circle at 12% 8%, rgba(149,193,32,.13), transparent 30%), linear-gradient(145deg, #f5f7f1 0%, #edf2e6 100%); }
@@ -500,6 +505,9 @@
   .hgc-calculator .advice-choice { grid-template-columns: 1fr; }
   .hgc-calculator .advice-card { padding: 22px; }
   .hgc-calculator .advice-card-amount { font-size: 28px; }
+  .hgc-calculator .advice-card .button { padding-left: 16px; padding-right: 16px; white-space: normal; text-align: center; justify-content: center; }
+  .hgc-calculator .advice-summary { padding: 16px 18px; gap: 12px; }
+  .hgc-calculator .advice-summary a { white-space: normal; }
   .hgc-calculator .course-picker-menu { max-height: 280px; }
   .hgc-calculator .segmented-control { grid-template-columns: 1fr; }
   .hgc-calculator .cost-panel { padding: 22px; }
@@ -540,6 +548,17 @@
 .hgc-calculator .advies-mail-status[data-tone="ok"] { color: var(--green-deep); }
 .hgc-calculator .advies-mail-status[data-tone="error"] { color: #b3261e; }
 .hgc-calculator .advies-mail-status[data-tone="busy"] { color: var(--ink-soft); }
+/* Smalle telefoons: minder geneste marges, zodat de keuzekaarten breed genoeg zijn. */
+@media (max-width: 420px) {
+  .hgc-calculator .calculator-shell { margin: 0 4px; }
+  .hgc-calculator .form-step { padding-left: 16px; padding-right: 16px; }
+  .hgc-calculator .result-hero { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  .hgc-calculator .result-topbar { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .hgc-calculator .advice-card { padding: 18px 16px; }
+  .hgc-calculator .advice-card h4 { font-size: 18px; }
+  .hgc-calculator .advice-card-amount { font-size: 26px; }
+}
+
 @media (max-width: 640px) {
   .hgc-calculator .advies-mail { padding: 18px 16px; }
   .hgc-calculator .advies-mail-fields { grid-template-columns: 1fr; }

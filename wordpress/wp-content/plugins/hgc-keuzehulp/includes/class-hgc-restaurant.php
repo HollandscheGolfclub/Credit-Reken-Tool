@@ -492,6 +492,10 @@ final class HGC_Restaurant
      */
     public function print_table_fab(): void
     {
+        // Niet op de keuzehulp-pagina: daar leidt de knop af en valt hij over de kaarten.
+        if (!empty($GLOBALS['hgc_calculator_rendered'])) {
+            return;
+        }
         $settings = self::settings();
         $park = $this->fab_park;
         if ($park === null && !self::fab_page_matches((string) $settings['fab_pages'])) {

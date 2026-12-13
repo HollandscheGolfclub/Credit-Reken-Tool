@@ -858,7 +858,7 @@ function cardInstruction(plan) {
 
 function choiceCard(plan, options) {
   return `
-    <article class="advice-card advice-card--${options.variant}">
+    <div class="advice-card advice-card--${options.variant}">
       <p class="advice-card-question">${options.question}</p>
       <p class="eyebrow">${options.product}</p>
       <h4>${brandText(plan.name)}</h4>
@@ -867,7 +867,7 @@ function choiceCard(plan, options) {
       ${options.hideRoundPrice ? "" : roundPriceLine(plan, options.registrationShare)}
       ${plan.coversRounds || options.hideInstruction ? "" : `<p class="advice-card-instruction">${cardInstruction(plan)}</p>`}
       <a class="button ${options.buttonClass} button--cta-tracked" href="${planLink(plan)}">Kies dit speelrecht <span>→</span></a>
-    </article>
+    </div>
   `;
 }
 
